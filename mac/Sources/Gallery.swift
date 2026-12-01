@@ -144,6 +144,46 @@ final class PhoneGallery: ObservableObject {
         LinkServer.shared.send(["t": "gallery_get", "kind": kind, "ids": ids])
         selection = []
     }
+    /// Shown for a moment in the footer ("Copying…", "Copied 3 photos").
+    @Published var note: String?
+
+    /// Copy the chosen items to the Mac clipboard (Dec 1): ⌘V pastes them as pictures (Notes, WhatsApp,
+    /// Mail, Pages) or as files (Finder). They come from the phone first, so this needs Wi-Fi.
+    func copyToClipboard(_ only: Int64? = nil) {
+        let ids = only.map { [$0] } ?? Array(selection)
+        guard !ids.isEmpty else { return }
+        note = ids.count == 1 ? "Copying…" : "Copying \(ids.count)…"
+        fetchAll(ids) { urls in
+            let g = PhoneGallery.shared
+            guard !urls.isEmpty else { g.flash("Couldn't copy: photos need Wi-Fi"); return }
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            let items: [NSPasteboardItem] = urls.map { u in
+                let it = NSPasteboardItem()
+                it.setString(u.absoluteString, forType: .fileURL)
+                if let t = UTType(filenameExtension: u.pathExtension), t.conforms(to: .image),
+                   let img = NSImage(contentsOf: u), let tiff = img.tiffRepresentation {
+                    it.setData(tiff, forType: .tiff)
+                    if let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                        it.setData(png, forType: .png)
+                    }
+                }
+                return it
+            }
+            pb.writeObjects(items)
+            pb.setData(Data(), forType: ClipboardSync.fromOrbit)   // don't send it back to the phone
+            g.flash(urls.count == 1 ? "Copied — ⌘V to paste" : "Copied \(urls.count) — ⌘V to paste")
+            if only == nil { g.selection = [] }
+        }
+    }
+
+    func flash(_ text: String) {
+        note = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            if self?.note == text { self?.note = nil }
+        }
+    }
+
     /// Fetch several items, then run `done` with the files that arrived.
     func fetchAll(_ ids: [Int64], _ done: @escaping ([URL]) -> Void) {
         var urls: [URL] = []
@@ -229,13 +269,14 @@ struct PhotosSideView: View {
                 content.frame(height: 300)
             }
             HStack(spacing: 14) {
-                Text(g.selection.isEmpty ? "\((g.album == nil ? g.total : g.albums.first { $0.name == g.album }?.count ?? g.items.count).formatted()) items"
-                                         : "\(g.selection.count) selected")
+                Text(g.note ?? (g.selection.isEmpty ? "\((g.album == nil ? g.total : g.albums.first { $0.name == g.album }?.count ?? g.items.count).formatted()) items"
+                                         : "\(g.selection.count) selected"))
                     .font(.system(size: 11.5)).foregroundStyle(Color.orbitSecondary)
                 if !g.selection.isEmpty {
                     Button("Clear") { g.selection = [] }.buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(Color.orbitSecondary)
                 }
                 Spacer()
+                action("doc.on.doc", "Copy") { g.copyToClipboard() }
                 action("square.and.arrow.down", "Download") { g.copySelected() }
                 action("square.and.arrow.up", "Share") { g.share(Array(g.selection), from: nil) }
                 action("trash", "Delete") { g.deleteSelected() }
@@ -303,6 +344,7 @@ struct PhotosSideView: View {
 
     @ViewBuilder private func menu(_ item: PhoneGallery.Item) -> some View {
         Button("Preview") { g.preview(item.id) }
+        Button("Copy") { g.copyToClipboard(item.id) }
         Button("Download to Mac") { g.copySelected(item.id) }
         Button("Share…") { g.share([item.id], from: nil) }
         Divider()
@@ -367,9 +409,15 @@ private struct PhotoPreview: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .onDrag { dragProvider(item) }
             HStack(spacing: 14) {
-                Text(item.date, format: .dateTime.day().month(.abbreviated).year().hour().minute())
-                    .font(.system(size: 11)).foregroundStyle(Color.orbitSecondary)
+                if let n = g.note {
+                    Text(n).font(.system(size: 11)).foregroundStyle(Color.orbitSecondary)
+                } else {
+                    Text(item.date, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+                        .font(.system(size: 11)).foregroundStyle(Color.orbitSecondary)
+                }
                 Spacer()
+                Button { g.copyToClipboard(item.id) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.plain)
+                    .accessibilityLabel("Copy")
                 Button { g.copySelected(item.id) } label: { Image(systemName: "square.and.arrow.down") }.buttonStyle(.plain)
                     .accessibilityLabel("Download")
                 Button { g.share([item.id], from: nil) } label: { Image(systemName: "square.and.arrow.up") }.buttonStyle(.plain)

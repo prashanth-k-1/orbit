@@ -212,7 +212,10 @@ object PayMode {
         val now = SystemClock.elapsedRealtime()
         if (now - lastMiss < 5000) return
         lastMiss = now
-        OrbitLink.diag("payment mode: home-screen tap in $pkg didn't match a banking app: ${words.take(4).joinToString(" | ") { it.take(30) }.ifEmpty { "(no text)" }}")
+        // The notification shade shows message text: never log it, only the launcher's app names.
+        val what = if (pkg == "com.android.systemui") "(notification shade or quick settings)"
+            else words.take(4).joinToString(" | ") { it.take(30) }.ifEmpty { "(no text)" }
+        OrbitLink.diag("payment mode: home-screen tap in $pkg didn't match a banking app: $what")
     }
 
     // ---------------- On / off ----------------
@@ -294,6 +297,53 @@ object PayMode {
             }
         }, 3000)
         return if (ok) null else "Couldn't switch Orbit's accessibility back on"
+    }
+
+    // ---------------- Watchdog (Dec 1, 9.9): keep copy detection running ----------------
+
+    private var lastRevive = 0L
+
+    /**
+     * Called every 30 s by OrbitService. If Orbit's accessibility service isn't running and payment mode
+     * is off, the phone stopped it (ColorOS sometimes does, e.g. after a restore or memory clean-up):
+     * put it back. Without the secure-settings grant, one notification asks for the tap.
+     */
+    fun keepAlive(ctx: Context) {
+        val app = ctx.applicationContext; appCtx = app
+        if (isOn(app) || ClipWatcher.instance != null) return
+        val now = System.currentTimeMillis()
+        if (now - lastRevive < 120_000) return
+        lastRevive = now
+        if (!allowed(app)) {
+            OrbitLink.diag("accessibility: Orbit's service is off (copy to Mac won't work), asking on the phone")
+            restoreNotice(app); return
+        }
+        val me = component(app)
+        val others = list(app).split(":").filter { it.isNotEmpty() && !it.equals(me, ignoreCase = true) }
+        runCatching {
+            val r = app.contentResolver
+            // Listed but not running: take it out and put it back so Android starts it again.
+            Settings.Secure.putString(r, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others.joinToString(":"))
+            Settings.Secure.putString(r, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (others + me).joinToString(":"))
+            Settings.Secure.putInt(r, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+        }.onFailure { OrbitLink.diag("accessibility: couldn't switch it back on: ${it.message}") }
+        main.postDelayed({
+            if (ClipWatcher.instance != null) OrbitLink.diag("accessibility: Orbit's service was stopped by the phone, switched it back on")
+            else { OrbitLink.diag("accessibility: still off after switching it on, asking on the phone"); restoreNotice(app) }
+        }, 3000)
+    }
+
+    private fun restoreNotice(app: Context) {
+        val pi = PendingIntent.getActivity(app, ID_RESTORE,
+            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE)
+        Notify.post(app, ID_RESTORE, android.app.Notification.Builder(app, Notify.CH_FILES)
+            .setSmallIcon(R.drawable.ic_orbit)
+            .setContentTitle("Turn Orbit's accessibility back on")
+            .setContentText("Needed for copying to the Mac. Tap, then Orbit → on.")
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build())
     }
 
     // ---------------- Automatic end: you left the banking app ----------------

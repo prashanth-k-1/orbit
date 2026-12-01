@@ -427,6 +427,7 @@ private struct TransferRow: View {
 
 private struct FooterView: View {
     @ObservedObject private var look = Look.shared
+    @EnvironmentObject var link: LinkServer
 
     var body: some View {
         HStack(spacing: 0) {
@@ -440,6 +441,14 @@ private struct FooterView: View {
                 Spacer()
             }
             Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1, height: 16).padding(.trailing, 14)
+            if link.status != .unpaired {
+                Button {
+                    if confirm("Unpair your phone?", "You'll need to scan the QR code again to use Orbit.", "Unpair") { link.unpair() }
+                } label: { Image(systemName: "iphone.slash") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Unpair phone")
+                .padding(.trailing, 14)
+            }
             Button {
                 if confirm("Quit Orbit?", "Your phone stays paired. Orbit stops until you open it again.", "Quit") {
                     NSApp.terminate(nil)

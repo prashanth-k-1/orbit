@@ -85,6 +85,30 @@ object OrbitLink {
         wake.trySend(Unit)
     }
 
+    /** When the last message from the Mac arrived (elapsedRealtime). */
+    @Volatile private var lastRx = 0L
+    @Volatile private var lastCheck = 0L
+
+    /**
+     * Dec 1 (9.10): "connected" on the phone while the Mac had restarted. A half-open connection only
+     * showed up after 2.5 min. Now, when the screen turns on, the app opens or the network changes,
+     * the phone pings the Mac and drops the link if nothing comes back within 6 s (then reconnects).
+     */
+    fun checkAlive() {
+        val s = session ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastCheck < 10_000) return
+        lastCheck = now
+        send(JSONObject().put("t", "ping"))
+        scope.launch {
+            delay(6_000)
+            if (session === s && lastRx < now) {
+                diag("link: the Mac didn't answer, reconnecting")
+                s.close()
+            }
+        }
+    }
+
     fun pair(p: Pairing) {
         pendingPair = p
         session?.close()
@@ -381,7 +405,9 @@ object OrbitLink {
         try {
             withContext(Dispatchers.IO) {
                 while (isActive) {
-                    when (val m = s.read()) {
+                    val m = s.read()
+                    lastRx = android.os.SystemClock.elapsedRealtime()
+                    when (m) {
                         is Msg.Json -> handle(m.obj)
                         is Msg.Chunk -> FileSaver.chunk(m.id, m.data)
                     }

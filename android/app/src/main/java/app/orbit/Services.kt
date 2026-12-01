@@ -65,6 +65,7 @@ class OrbitService : Service() {
     /** Screen off / on / unlocked → tell the Mac (a moment later, once the lock state settles). */
     private val lockReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
+            if (i.action != Intent.ACTION_SCREEN_OFF) OrbitLink.checkAlive()
             // The phone can take a few seconds to actually lock after the screen goes off.
             val h = android.os.Handler(mainLooper)
             for (d in longArrayOf(400, 1500, 4000, 8000)) h.postDelayed({ OrbitLink.sendLockState(force = false) }, d)
@@ -78,13 +79,14 @@ class OrbitService : Service() {
         private var ticks = 0
         override fun run() {
             if (!OrbitLink.sleeping) OrbitLink.sendLockState(force = false)
+            if (++ticks % 10 == 0) PayMode.keepAlive(this@OrbitService)   // about every 30 s
             lockHandler.postDelayed(this, if (OrbitLink.sleeping) 30_000 else 3000)
         }
     }
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = OrbitLink.nudge()
-        override fun onLost(network: Network) = OrbitLink.nudge()
+        override fun onAvailable(network: Network) { OrbitLink.nudge(); OrbitLink.checkAlive() }
+        override fun onLost(network: Network) { OrbitLink.nudge(); OrbitLink.checkAlive() }
     }
 
     override fun onCreate() {
