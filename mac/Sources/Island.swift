@@ -111,6 +111,7 @@ final class Island: ObservableObject {
         Headphones.shared.start()
         CalendarWatch.shared.start()
         DropCatcher.shared.start()
+        SpeederLink.shared.start()
     }
 
     /// Click on the pill: open Orbit's menu under it (Private mode asks for Touch ID / password first).
@@ -586,6 +587,7 @@ private struct IdlePill: View {
     @ObservedObject var info = PhoneInfoModel.shared
     @ObservedObject var look = Look.shared
     @ObservedObject var speed = NetSpeed.shared
+    @ObservedObject var speeder = SpeederLink.shared
     @StateObject private var drop = Flag()
 
     private var connected: Bool { link.status == .connected }
@@ -669,7 +671,19 @@ private struct IdlePill: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(info.net.isEmpty || !info.data ? dim : Color.white)
             }
-            if look.pillSpeed {
+            if speeder.present {
+                // Speeder is running: its ⚡ + combined speed take the place of "↓ speed" and the link icon.
+                HStack(spacing: 2) {
+                    Image(systemName: "bolt.fill").font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Color.speederOrange)
+                    Text(speeder.text).monospacedDigit()
+                        .foregroundStyle(speeder.idle ? dim : Color.white)
+                }
+                .font(.system(size: 10, weight: .semibold))
+                .padding(.horizontal, 3).padding(.vertical, 3)
+                .contentShape(Rectangle())
+                .onTapGesture { SpeederLink.shared.toggle() }
+            } else if look.pillSpeed {
                 HStack(spacing: 2) {
                     Image(systemName: "arrow.down").font(.system(size: 8, weight: .bold))
                     Text(speed.text).monospacedDigit()
@@ -677,7 +691,7 @@ private struct IdlePill: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(speed.idle ? dim : Color.white)
             }
-            if look.pillConnection {
+            if look.pillConnection && !speeder.present {
                 Image(systemName: connected ? (link.viaBluetooth ? "dot.radiowaves.left.and.right" : "wifi") : "wifi.slash")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(connected ? Color.white : dim)
@@ -903,7 +917,7 @@ final class NetSpeed: ObservableObject {
     }
 
     func update() {
-        let want = Look.shared.pillSpeed && !locked
+        let want = Look.shared.pillSpeed && !locked && !SpeederLink.shared.present
         if want, timer == nil {
             last = nil
             tick()

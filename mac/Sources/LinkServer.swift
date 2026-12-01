@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import AppKit
+import ImageIO
 import ServiceManagement
 
 @MainActor
@@ -551,7 +552,10 @@ Island.shared.notify(app: m["app"] as? String ?? "Phone", title: m["title"] as? 
             return
         }
         Task {
-            for url in urls {
+            for original in urls {
+                // iPhone/Mac HEIC photos: many Android galleries show only the small preview inside a HEIC,
+                // so it looks blurry on the phone. Send a full-size, high-quality JPEG instead.
+                let url = (install || kind != nil) ? original : (Self.phoneFriendly(original) ?? original)
                 guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey]),
                       values.isDirectory != true,
                       let handle = try? FileHandle(forReadingFrom: url) else { continue }
@@ -579,6 +583,22 @@ Island.shared.notify(app: m["app"] as? String ?? "Phone", title: m["title"] as? 
             }
             transfer = nil
         }
+    }
+
+    /// HEIC/HEIF → JPEG at full resolution (quality 0.95, photo details and rotation kept). nil = not needed or failed.
+    static func phoneFriendly(_ url: URL) -> URL? {
+        guard ["heic", "heif"].contains(url.pathExtension.lowercased()),
+              let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(src) > 0 else { return nil }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("orbit-send", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let out = dir.appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".jpg")
+        try? FileManager.default.removeItem(at: out)
+        guard let dest = CGImageDestinationCreateWithURL(out as CFURL, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImageFromSource(dest, src, CGImageSourceGetPrimaryImageIndex(src),
+                                             [kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        Diag.log("send: \(url.lastPathComponent) → JPEG for the phone")
+        return out
     }
 
     func startPairing() {
