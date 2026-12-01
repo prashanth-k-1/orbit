@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Orbit</string>
+    <string name="share_label">Send to Mac</string>
+    <string name="tile_label">Clipboard to Mac</string>
+    <string name="tile_pay">Payment mode</string>
+    <string name="a11y_label">Orbit</string>
+    <string name="a11y_desc">Sends what you copy to your paired Mac and lets the Mac lock this phone. It never taps, types or unlocks. Nothing is stored or sent anywhere else.</string>
+</resources>

@@ -1,0 +1,81 @@
+ORBIT — your Android phone and your Mac, linked (no cloud, no account)
+=======================================================================
+
+What you need
+- A Mac with macOS 13 or later (Apple chip or Intel).
+- An Android phone, Android 10 or later.
+- Both on the same Wi-Fi (or the Mac on the phone's hotspot). Bluetooth keeps the basics working without Wi-Fi.
+
+Orbit only ever talks to YOUR phone and YOUR Mac. Nothing goes through the internet, there is no account.
+
+
+1. MAC
+------
+1. Double-click Orbit-Mac.zip, then drag Orbit.app into Applications.
+2. Open it. macOS will say it can't check the app (it isn't from the App Store):
+   System Settings › Privacy & Security › scroll down › "Open Anyway" › Open.
+3. Allow what it asks for: Bluetooth, Local Network, Notifications.
+4. A black pill appears at the top centre of the screen (around the camera notch if your Mac has one).
+   That's Orbit. Click it → the menu. Right-click it → more options.
+5. Optional (auto-filling one-time codes, phone-as-trackpad remote):
+   System Settings › Privacy & Security › Accessibility › turn on "Orbit Window Helper".
+
+
+2. PHONE
+--------
+1. Copy the Orbit-Android .apk to the phone (WhatsApp to yourself, Google Drive, USB…) and open it.
+   Allow "Install unknown apps" for the app you opened it from. If Play Protect warns, choose
+   "More details › Install anyway".
+2. Settings › Apps › Orbit › ⋮ (top right) › "Allow restricted settings".
+   (Without this, Android greys out the accessibility and notification switches in step 4.)
+3. Pair: on the Mac, open Orbit's menu › "Pair a phone". On the phone, open Orbit › "Pair with your Mac"
+   and scan the QR code. (Only pair with a QR code shown on your own Mac.)
+4. In the Orbit app on the phone, tap every row under "Finish setup" and allow it.
+5. Phones from Xiaomi, Samsung, Vivo, Oppo, Realme close background apps: also set
+   Settings › Apps › Orbit › Battery › "Unrestricted" / "Allow background activity".
+
+
+3. BANKING APPS (YONO SBI, BHIM, PhonePe, …)
+--------------------------------------------
+Many banking apps refuse to open while any accessibility service is on. Orbit switches its own
+accessibility off by itself when you open a banking app.
+
+Without the extra step below, you turn it back on yourself afterwards (Orbit shows a notification
+that takes you there: one tap on the switch).
+
+To have it come back on automatically (20 s after you leave the banking app), Orbit needs one
+permission that Android only gives through a computer, ONCE:
+1. Phone: Settings › About phone › tap "Build number" 7 times (turns on Developer options).
+2. Developer options › turn on "Wireless debugging". (Realme/Oppo: also turn on
+   "Disable permission monitoring".)
+3. On the Mac, download "SDK Platform-Tools for Mac" from
+   developer.android.com/tools/releases/platform-tools and unzip it.
+4. Phone: Wireless debugging › "Pair device with pairing code". In Terminal on the Mac
+   (inside the unzipped platform-tools folder):
+       ./adb pair  <IP:port shown on the pairing screen>      ← then type the 6-digit code
+       ./adb connect  <IP:port shown on the main Wireless debugging screen>
+       ./adb shell pm grant app.orbit android.permission.WRITE_SECURE_SETTINGS
+5. Turn Developer options off again. Orbit keeps the permission.
+It also lets the Mac switch the phone's Location on/off.
+
+
+WHAT YOU GET
+------------
+Phone notifications, texts and one-time codes on the Mac · answer/decline/make calls from the Mac ·
+send files both ways (drag onto the pill) · shared clipboard · browse and copy phone photos ·
+Find my phone, ring it, lock it · control the phone's music from the Mac · phone as a trackpad /
+keyboard for the Mac · send links to the other device · Focus / ring-vibrate / location switches ·
+Halo app switcher (⌥Space on the Mac).
+
+Privacy: Calls and Photos ask for Touch ID on the Mac. Private mode (⌥P) shows only codes and calls.
+The Mac can never unlock or show the phone's screen.
+
+
+NOTES
+-----
+- Made and tested on a Realme phone (Android 15). Other brands work, but "copy on phone → Mac"
+  may miss some copies.
+- Updates: when you get newer files, replace Orbit.app in Applications and open the new .apk on the
+  phone (it installs over the old one; pairing and permissions stay). Always use files from the same
+  person: a phone app from a different build won't install over yours.
+- To remove: quit Orbit, delete Orbit.app; on the phone, uninstall Orbit.
