@@ -932,25 +932,31 @@ final class NetSpeed: ObservableObject {
     private func tick() {
         let now = Date(), bytes = Self.received()
         defer { last = (bytes, now) }
-        guard let l = last, bytes >= l.bytes else { return }
+        guard let l = last else { return }
+        // A counter passed 4 GB and started again from 0: count across the wrap.
+        let got = bytes >= l.bytes ? bytes - l.bytes : bytes &+ (1 << 32) &- l.bytes
+        guard got < (1 << 31) else { return }               // an interface came or went: skip this tick
         let secs = max(now.timeIntervalSince(l.at), 0.2)
-        let rate = Double(bytes - l.bytes) / secs          // bytes per second
+        let rate = Double(got) / secs                       // bytes per second
         let t = Self.format(rate)
         if t != text { text = t }
         let i = rate < 1_000
         if i != idle { idle = i }
     }
 
-    static func format(_ bps: Double) -> String {
-        switch bps {
-        case ..<1_000: return "0 KB/s"
-        case ..<1_000_000: return "\(Int(bps / 1_000)) KB/s"
-        case ..<10_000_000: return String(format: "%.1f MB/s", bps / 1_000_000)
-        default: return "\(Int(bps / 1_000_000)) MB/s"
+    /// Shown in megabits per second (Mbps), the same unit speed tests and internet plans use.
+    static func format(_ bytesPerSec: Double) -> String {
+        let bits = bytesPerSec * 8
+        switch bits {
+        case ..<8_000: return "0 Kbps"
+        case ..<1_000_000: return "\(Int(bits / 1_000)) Kbps"
+        case ..<10_000_000: return String(format: "%.1f Mbps", bits / 1_000_000)
+        default: return "\(Int(bits / 1_000_000)) Mbps"
         }
     }
 
-    /// Total bytes received on the Mac's en* interfaces since boot.
+    /// Total bytes received on the Mac's en* interfaces since boot. macOS only gives apps 32-bit
+    /// counters (even through sysctl), so they wrap every 4 GB; tick() allows for that.
     private static func received() -> UInt64 {
         var total: UInt64 = 0
         var list: UnsafeMutablePointer<ifaddrs>?

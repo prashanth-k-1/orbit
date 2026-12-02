@@ -71,6 +71,7 @@ object PayMode {
         "com.idbibank.abhay_card",   // IDBI
         "com.nextbillion.groww",     // Groww
         "com.zerodha.kite3",         // Kite
+        "com.creditcard.onecard",    // OneCard (Dec 2: wouldn't open while Orbit was on)
     )
 
     /** Apps Orbit learned by itself: they showed an "accessibility detected" warning (kept on the phone). */
@@ -123,7 +124,7 @@ object PayMode {
     fun isBank(pkg: String): Boolean {
         if (pkg in KNOWN || pkg in learnedSet()) return true
         val p = pkg.lowercase()
-        return p.contains(".sbi") || p.contains("upi") || p.contains("bank")
+        return p.contains(".sbi") || p.contains("upi") || p.contains("bank") || p.contains("creditcard")
     }
 
     @Volatile private var home: String? = null
