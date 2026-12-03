@@ -91,11 +91,13 @@ class OrbitService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         Notify.channels(this)
         ServiceCompat.startForeground(this, Notify.ID_SERVICE, Notify.service(this, "Starting…"),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
 
         OrbitLink.start(this)
+        CrashLog.report(this)
         BleLink.start(this)
         Screenshots.start(this)
         PayMode.check(this)
