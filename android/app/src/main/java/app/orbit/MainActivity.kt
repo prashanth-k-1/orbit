@@ -296,6 +296,18 @@ class MainActivity : ComponentActivity() {
                 }
 
                 SectionTitle("Settings")
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .clickable { if (!NetworkType.open(this@MainActivity)) toast("This phone doesn't have the network type screen") }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Network type", fontSize = 16.sp)
+                        Text("5G only: choose NR only", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("Open", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                }
                 ToggleRow("Show notifications on Mac", forwardNotifs) {
                     forwardNotifs = it
                     Store.setForwardNotifications(this@MainActivity, it)

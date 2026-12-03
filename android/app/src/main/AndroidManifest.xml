@@ -45,6 +45,11 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <queries>
+        <package android:name="com.android.phone" />
+        <package android:name="com.android.settings" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -165,6 +170,18 @@
             </intent-filter>
         </service>
 
+
+        <!-- Network type: opens Android's hidden Phone info screen (5G only = "NR only"). -->
+        <service
+            android:name=".NetTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_net"
+            android:label="@string/tile_net"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".InstallReceiver"

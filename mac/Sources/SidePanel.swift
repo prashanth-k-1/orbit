@@ -816,6 +816,20 @@ private struct QuickSettingsList: View {
                 row("moon", "Focus", c.dnd, on) { link.ccSet("dnd", on: $0) }
                 row("creditcard", pay.minutesLeft.map { "Payment mode · \($0) min" } ?? "Payment mode", pay.on,
                     link.status == .connected) { pay.set($0) }
+                // 5G only etc.: only the phone itself may change it, so this opens the phone's network-type
+                // screen (Force LTE's screen). Choose "NR only" there.
+                Button { link.send(["t": "network_type"]); Diag.log("network type: asked the phone to open it") } label: {
+                    HStack(spacing: 10) {
+                        glyph("antenna.radiowaves.left.and.right")
+                        Text("Network type").font(.system(size: 12.5))
+                        Spacer()
+                        Text("Open on phone").font(.system(size: 11.5)).foregroundStyle(Color.orbitSecondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(link.status != .connected)
+                .padding(.vertical, 4)
                 HStack(spacing: 10) {
                     glyph(ringerIcon(c.ringer))
                     Text("Sound").font(.system(size: 12.5)).lineLimit(1).fixedSize()

@@ -460,6 +460,7 @@ object OrbitLink {
                 if (err != null) send(PayMode.state(app).put("err", err))
             }
             "pay_query" -> send(PayMode.state(app))
+            "network_type" -> main.post { NetworkType.fromMac(app) }
             "lock_phone" -> {
                 ActivityLog.add(app, "Mac locked the phone")
                 main.post {

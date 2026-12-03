@@ -103,7 +103,10 @@ enum UrlActions {
             if let u = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "u" })?.value,
                let target = URL(string: u) { Links.send(target) }
         case ("info", _): PhoneInfoModel.shared.refresh(force: true)
-        case ("status", _): logStatus()
+        case ("status", _):
+            // Ask the phone for a fresh signal reading first (otherwise it is up to 2 min old).
+            PhoneInfoModel.shared.refresh(force: true)
+            Task { @MainActor in try? await Task.sleep(nanoseconds: 1_200_000_000); logStatus() }
         case ("test", "notif"):
             Island.shared.notify(app: "WhatsApp", title: "Test notification", text: "From orbitmac://test/notif",
                                  key: "test-notif", canReply: false, pkg: "com.whatsapp")
