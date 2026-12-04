@@ -99,7 +99,7 @@ object SignalFinder {
         if (c?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true) "Wi-Fi" else net.ifEmpty { "mobile" }
     }.getOrDefault("")
 
-    fun mbps(v: Double?) = v?.let { if (it >= 10) "${it.toInt()} Mbps" else "$it Mbps" } ?: "—"
+    fun mbps(v: Double?) = v?.let { if (it >= 10) "${it.toInt()} Mbps" else String.format(java.util.Locale.US, "%.1f Mbps", it) } ?: "—"
 
     /** Plain words for a mobile signal (RSRP) / Wi-Fi signal. */
     fun cellWord(dbm: Int?) = when {
@@ -153,14 +153,11 @@ class SignalFinderActivity : ComponentActivity() {
                 Text("Walk slowly around your home and watch the signal and speed.",
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 
-                val onWifi = via == "Wi-Fi"
                 Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Meter(Modifier.weight(1f), "Mobile${if (now.net.isNotEmpty()) " · ${now.net}" else ""}",
-                        now.cellDbm, SignalFinder.cellWord(now.cellDbm), cellFraction(now.cellDbm),
-                        if (!onWifi && reading) SignalFinder.mbps(speed) else null)
+                        now.cellDbm, SignalFinder.cellWord(now.cellDbm), cellFraction(now.cellDbm))
                     Meter(Modifier.weight(1f), now.wifiName ?: "Wi-Fi",
-                        now.wifiDbm, SignalFinder.wifiWord(now.wifiDbm), wifiFraction(now.wifiDbm),
-                        if (onWifi && reading) SignalFinder.mbps(speed) else null)
+                        now.wifiDbm, SignalFinder.wifiWord(now.wifiDbm), wifiFraction(now.wifiDbm))
                 }
                 SpeedGauge(speed, reading, via, Modifier.fillMaxWidth().padding(top = 16.dp))
                 Text("Data used: ${String.format(java.util.Locale.US, "%.0f", usedMb)} MB", fontSize = 12.sp,
@@ -216,13 +213,12 @@ class SignalFinderActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Meter(modifier: Modifier, title: String, dbm: Int?, word: String, f: Float, speed: String?) {
+    private fun Meter(modifier: Modifier, title: String, dbm: Int?, word: String, f: Float) {
         Column(modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp)) {
             Text(title, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text(dbm?.toString() ?: "—", fontSize = 34.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             Text(if (dbm != null) "dBm · $word" else word, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(speed ?: " ", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
-            Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(RoundedCornerShape(3.dp))
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(6.dp).clip(RoundedCornerShape(3.dp))
                 .background(MaterialTheme.colorScheme.background)) {
                 Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(color(f)))
             }
