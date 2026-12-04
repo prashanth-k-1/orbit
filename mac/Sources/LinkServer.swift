@@ -417,7 +417,7 @@ Island.shared.notify(app: m["app"] as? String ?? "Phone", title: m["title"] as? 
                 PhoneNowPlaying.shared.handle(m)
             case "pay_state":
                 PayMode.shared.handle(m)
-            case "signal_spots":
+            case "signal_best":
                 SignalSpots.shared.handle(m)
             case "gallery_list", "gallery_thumbs", "gallery_deleted":
                 PhoneGallery.shared.handle(m)

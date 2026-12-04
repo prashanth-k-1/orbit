@@ -238,7 +238,9 @@ class MainActivity : ComponentActivity() {
                         ActionTile(R.drawable.ic_laptop, "Mac remote", enabled, Modifier.weight(1f)) {
                             startActivity(Intent(this@MainActivity, MacRemoteActivity::class.java))
                         }
-                        Spacer(Modifier.weight(1f))
+                        ActionTile(R.drawable.ic_net, "Signal finder", true, Modifier.weight(1f)) {
+                            startActivity(Intent(this@MainActivity, SignalFinderActivity::class.java))
+                        }
                     }
                     AnimatedVisibility(transfer != null) {
                         transfer?.let { TransferRow(it) }
@@ -297,18 +299,6 @@ class MainActivity : ComponentActivity() {
                 }
 
                 SectionTitle("Settings")
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .clickable { startActivity(Intent(this@MainActivity, SignalFinderActivity::class.java)) }
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Signal finder", fontSize = 16.sp)
-                        Text("Find the spot at home with the best 5G/4G and Wi-Fi", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text("Open", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-                }
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .clickable { if (!NetworkType.open(this@MainActivity)) toast("This phone doesn't have the network type screen") }
