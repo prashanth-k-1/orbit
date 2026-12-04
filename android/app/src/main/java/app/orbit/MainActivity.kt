@@ -299,6 +299,18 @@ class MainActivity : ComponentActivity() {
                 SectionTitle("Settings")
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .clickable { startActivity(Intent(this@MainActivity, SignalFinderActivity::class.java)) }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Signal finder", fontSize = 16.sp)
+                        Text("Find the spot at home with the best 5G/4G and Wi-Fi", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("Open", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .clickable { if (!NetworkType.open(this@MainActivity)) toast("This phone doesn't have the network type screen") }
                         .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

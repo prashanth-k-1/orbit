@@ -44,7 +44,7 @@ object PhoneInfo {
      * Bars on a scale close to Realme's status bar. Android's own `level` is stricter
      * (−106 dBm on 5G is 1 bar for Android, 3 on the phone's status bar).
      */
-    private fun bars(ss: SignalStrength?): Pair<Int, Int?> {
+    fun bars(ss: SignalStrength?): Pair<Int, Int?> {
         ss ?: return -1 to null
         val cell = ss.cellSignalStrengths.firstOrNull { it is CellSignalStrengthNr && it.ssRsrp != Int.MAX_VALUE }
             ?: ss.cellSignalStrengths.firstOrNull { it is CellSignalStrengthLte && it.rsrp != Int.MAX_VALUE }
@@ -64,7 +64,7 @@ object PhoneInfo {
         return n to dbm
     }
 
-    private fun netName(type: Int) = when (type) {
+    fun netName(type: Int) = when (type) {
         TelephonyManager.NETWORK_TYPE_NR -> "5G"
         TelephonyManager.NETWORK_TYPE_LTE, TelephonyManager.NETWORK_TYPE_IWLAN -> "4G"
         TelephonyManager.NETWORK_TYPE_HSPAP, TelephonyManager.NETWORK_TYPE_HSPA, TelephonyManager.NETWORK_TYPE_HSDPA,

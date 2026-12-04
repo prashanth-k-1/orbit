@@ -98,6 +98,11 @@
         </activity>
 
         <activity
+            android:name=".SignalFinderActivity"
+            android:exported="false"
+            android:label="Signal finder" />
+
+        <activity
             android:name=".MacRemoteActivity"
             android:exported="false"
             android:label="Mac remote"

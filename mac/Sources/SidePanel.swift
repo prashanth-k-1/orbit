@@ -830,6 +830,7 @@ private struct QuickSettingsList: View {
                 .buttonStyle(.plain)
                 .disabled(link.status != .connected)
                 .padding(.vertical, 4)
+                SignalSpotsView()
                 HStack(spacing: 10) {
                     glyph(ringerIcon(c.ringer))
                     Text("Sound").font(.system(size: 12.5)).lineLimit(1).fixedSize()
