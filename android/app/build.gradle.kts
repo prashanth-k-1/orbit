@@ -12,8 +12,8 @@ android {
         applicationId = "app.orbit"
         minSdk = 29
         targetSdk = 35
-        versionCode = 107
-        versionName = "9.17"
+        versionCode = 108
+        versionName = "9.18"
     }
 
     // Orbit's own signing key, kept in the project (and in backups/). Android only lets an update

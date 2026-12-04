@@ -461,7 +461,6 @@ object OrbitLink {
             }
             "pay_query" -> send(PayMode.state(app))
             "network_type" -> main.post { NetworkType.fromMac(app) }
-            "signal_best_query" -> send(SignalFinder.message(app))
             "lock_phone" -> {
                 ActivityLog.add(app, "Mac locked the phone")
                 main.post {
