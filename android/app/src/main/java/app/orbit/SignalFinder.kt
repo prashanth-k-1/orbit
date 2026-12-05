@@ -99,7 +99,6 @@ object SignalFinder {
         if (c?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true) "Wi-Fi" else net.ifEmpty { "mobile" }
     }.getOrDefault("")
 
-    fun mbps(v: Double?) = v?.let { if (it >= 10) "${it.toInt()} Mbps" else String.format(java.util.Locale.US, "%.1f Mbps", it) } ?: "—"
 
     /** Plain words for a mobile signal (RSRP) / Wi-Fi signal. */
     fun cellWord(dbm: Int?) = when {
@@ -166,7 +165,7 @@ class SignalFinderActivity : ComponentActivity() {
         }
     }
 
-    /** Speedometer: 0–500 Mbps on a log-like scale, the arc follows the live reading; a pulsing dot while reading. */
+    /** Speedometer (shown in KB/s · MB/s like Chrome): 0–62 MB/s on a log-like scale, the arc follows the live reading; a pulsing dot while reading. */
     @Composable
     private fun SpeedGauge(mbps: Double, reading: Boolean, via: String, modifier: Modifier) {
         val target = (kotlin.math.ln(1 + mbps) / kotlin.math.ln(501.0)).toFloat().coerceIn(0f, 1f)
@@ -190,9 +189,14 @@ class SignalFinderActivity : ComponentActivity() {
                     drawArc(accent, 180f, 180f * f, false, tl, sz, style = stroke)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (mbps >= 10) "${mbps.toInt()}" else String.format(java.util.Locale.US, "%.1f", mbps),
-                        fontSize = 40.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Mbps${if (via.isNotEmpty()) " · $via" else ""}", fontSize = 12.sp,
+                    val bps = mbps * 1_000_000 / 8                      // bytes per second, like Chrome shows
+                    val (num, unit) = when {
+                        bps < 1_000_000 -> "${(bps / 1_000).toInt()}" to "KB/s"
+                        bps < 10_000_000 -> String.format(java.util.Locale.US, "%.1f", bps / 1_000_000) to "MB/s"
+                        else -> "${(bps / 1_000_000).toInt()}" to "MB/s"
+                    }
+                    Text(num, fontSize = 40.sp, fontWeight = FontWeight.SemiBold)
+                    Text("$unit${if (via.isNotEmpty()) " · $via" else ""}", fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
