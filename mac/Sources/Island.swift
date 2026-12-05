@@ -944,14 +944,13 @@ final class NetSpeed: ObservableObject {
         if i != idle { idle = i }
     }
 
-    /// Shown in megabits per second (Mbps), the same unit speed tests and internet plans use.
+    /// Shown in bytes per second (KB/s, MB/s), the same unit Chrome and Safari show for downloads (owner's choice Dec 5).
     static func format(_ bytesPerSec: Double) -> String {
-        let bits = bytesPerSec * 8
-        switch bits {
-        case ..<8_000: return "0 Kbps"
-        case ..<1_000_000: return "\(Int(bits / 1_000)) Kbps"
-        case ..<10_000_000: return String(format: "%.1f Mbps", bits / 1_000_000)
-        default: return "\(Int(bits / 1_000_000)) Mbps"
+        switch bytesPerSec {
+        case ..<1_000: return "0 KB/s"
+        case ..<1_000_000: return "\(Int(bytesPerSec / 1_000)) KB/s"
+        case ..<10_000_000: return String(format: "%.1f MB/s", bytesPerSec / 1_000_000)
+        default: return "\(Int(bytesPerSec / 1_000_000)) MB/s"
         }
     }
 
