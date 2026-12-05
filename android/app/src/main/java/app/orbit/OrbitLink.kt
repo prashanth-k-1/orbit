@@ -461,6 +461,7 @@ object OrbitLink {
             }
             "pay_query" -> send(PayMode.state(app))
             "network_type" -> main.post { NetworkType.fromMac(app) }
+            "usage_report" -> scope.launch { UsageReport.send(app) }
             "lock_phone" -> {
                 ActivityLog.add(app, "Mac locked the phone")
                 main.post {

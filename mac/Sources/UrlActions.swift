@@ -114,6 +114,7 @@ enum UrlActions {
             Island.shared.textNotification(name: "Test sender", body: "Your code is 123456", key: "test-otp",
                                            canReply: false, code: "123456")
         case ("test", "battery80"): BatteryCare.alert(80)
+        case ("test", "usage"): LinkServer.shared.send(["t": "usage_report"])
         case ("timer", let v):
             if v == "stop" { NotchTimer.shared.stop() } else if let m = Int(v) { NotchTimer.shared.start(minutes: m) }
         case ("shelf", _): Island.shared.toggleShelf()
