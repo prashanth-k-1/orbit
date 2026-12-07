@@ -56,40 +56,41 @@ object SignalFinder {
     }
 
     /**
-     * Real download speed, measured all the time while [keepGoing] is true: downloads from Cloudflare's public
-     * speed-test server back to back over the phone's current internet (hotspot = mobile data, else Wi-Fi).
-     * Every ¼ s [live] gets the true speed of the last 1 second (bytes really received ÷ time) and the total
-     * data used. Nothing about you is sent. Uses data continuously (fast 5G can use 100+ MB a minute).
+     * Real download speed, measured all the time while [keepGoing] is true. Like fast.com / speedtest.net it
+     * downloads over 6 connections at once (one connection alone often gets only part of a 5G line's speed —
+     * that's why 9.21 showed much less than Chrome). Downloads from Cloudflare's public speed-test server over
+     * the phone's current internet (hotspot = mobile data, else Wi-Fi). Every ¼ s [live] gets the true speed
+     * of the last 2 seconds (bytes really received ÷ time) and the total data used. Nothing about you is sent.
+     * Uses data continuously (fast 5G can use a few hundred MB a minute).
      */
     fun stream(keepGoing: () -> Boolean, live: (mbps: Double, usedBytes: Long) -> Unit) {
-        val window = ArrayDeque<Pair<Long, Int>>()   // (time, bytes) for the last second
-        var used = 0L
-        var lastReport = 0L
-        val buf = ByteArray(64 * 1024)
-        while (keepGoing()) {
-            runCatching {
-                val c = java.net.URL("https://speed.cloudflare.com/__down?bytes=50000000").openConnection() as java.net.HttpURLConnection
-                c.connectTimeout = 5000; c.readTimeout = 5000; c.useCaches = false
-                try {
-                    c.inputStream.use { input ->
-                        while (keepGoing()) {
-                            val n = input.read(buf); if (n < 0) break
-                            val now = android.os.SystemClock.elapsedRealtime()
-                            used += n; window.addLast(now to n)
-                            while (window.isNotEmpty() && now - window.first().first > 1000) window.removeFirst()
-                            if (now - lastReport >= 250) {
-                                lastReport = now
-                                val span = maxOf(250L, now - window.first().first)
-                                live(window.sumOf { it.second.toLong() } * 8 / 1000.0 / span, used)
+        val total = java.util.concurrent.atomic.AtomicLong(0)
+        val workers = (1..6).map {
+            Thread {
+                val buf = ByteArray(64 * 1024)
+                while (keepGoing()) {
+                    runCatching {
+                        val c = java.net.URL("https://speed.cloudflare.com/__down?bytes=50000000").openConnection() as java.net.HttpURLConnection
+                        c.connectTimeout = 5000; c.readTimeout = 5000; c.useCaches = false
+                        try {
+                            c.inputStream.use { input ->
+                                while (keepGoing()) { val n = input.read(buf); if (n < 0) break; total.addAndGet(n.toLong()) }
                             }
-                        }
-                    }
-                } finally { c.disconnect() }
-            }.onFailure {
-                live(0.0, used)                       // no internet right now: show 0, try again
-                Thread.sleep(1000)
-            }
+                        } finally { c.disconnect() }
+                    }.onFailure { runCatching { Thread.sleep(1000) } }
+                }
+            }.apply { isDaemon = true; start() }
         }
+        val window = ArrayDeque<Pair<Long, Long>>()   // (time, total bytes) samples for the last 2 s
+        while (keepGoing()) {
+            val now = android.os.SystemClock.elapsedRealtime(); val bytes = total.get()
+            window.addLast(now to bytes)
+            while (window.size > 1 && now - window.first().first > 2000) window.removeFirst()
+            val (t0, b0) = window.first()
+            live(if (now > t0) (bytes - b0) * 8 / 1000.0 / (now - t0) else 0.0, bytes)
+            runCatching { Thread.sleep(250) }
+        }
+        workers.forEach { runCatching { it.join(6000) } }
     }
 
     /** What the phone's internet goes through right now: "Wi-Fi", or the mobile type ("5G"/"4G"). */
