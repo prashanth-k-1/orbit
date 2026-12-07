@@ -164,7 +164,7 @@ object PayMode {
             // A tap on a banking app's icon / recents card / notification (in the launcher or system UI).
             AccessibilityEvent.TYPE_VIEW_CLICKED -> if (!isLauncher(service, pkg)) null else {
                 val words = buildList {
-                    e.text?.forEach { add(it.toString()) }
+                    e.text?.forEach { t -> t?.let { add(it.toString()) } }   // entries can be null (crash Dec 7)
                     e.contentDescription?.let { add(it.toString()) }
                     // Some launchers (ColorOS) put the app's name only on the tapped view or its children.
                     runCatching { e.source }.getOrNull()?.let { addNodeText(it, this, depth = 2) }
@@ -178,7 +178,7 @@ object PayMode {
             // Or an app we didn't know just showed an "accessibility detected" warning: learn it and step aside now.
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> pkg.takeIf { isBank(it) } ?: pkg.takeIf {
                 val words = buildList {
-                    e.text?.forEach { add(it.toString()) }
+                    e.text?.forEach { t -> t?.let { add(it.toString()) } }   // entries can be null (crash Dec 7)
                     e.contentDescription?.let { add(it.toString()) }
                     runCatching { e.source }.getOrNull()?.let { addNodeText(it, this, depth = 3) }
                 }.joinToString(" ")

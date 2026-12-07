@@ -51,6 +51,15 @@ class ClipWatcher : AccessibilityService() {
     // ================= 1. Clipboard =================
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        // Never let one odd screen event crash Orbit (Dec 7: an empty text entry crashed it); log it instead.
+        try { handle(event) } catch (t: Throwable) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastError > 60_000) { lastError = now; OrbitLink.diag("accessibility: skipped an event after an error: $t") }
+        }
+    }
+    private var lastError = 0L
+
+    private fun handle(event: AccessibilityEvent) {
         // First: a banking app is opening → switch this service off before it starts (Payment mode).
         if (PayMode.watch(this, event)) return
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) remember(event)
