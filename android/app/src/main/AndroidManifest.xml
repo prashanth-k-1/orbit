@@ -32,7 +32,6 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_SMS" />
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -101,12 +100,6 @@
             android:name=".SignalFinderActivity"
             android:exported="false"
             android:label="Signal finder" />
-
-        <activity
-            android:name=".MacRemoteActivity"
-            android:exported="false"
-            android:label="Mac remote"
-            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ClipboardActivity"
@@ -201,14 +194,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-        <receiver
-            android:name=".SmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter>
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
-            </intent-filter>
-        </receiver>
         <receiver
             android:name=".CallReceiver"
             android:exported="true">

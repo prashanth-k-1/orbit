@@ -80,8 +80,21 @@ final class BleLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private func scan() {
         guard central.state == .poweredOn, !central.isScanning else { return }
         central.scanForPeripherals(withServices: Self.services, options: nil)
-        Diag.log("BLE: looking for the phone")
+        // The scan is restarted every 15 s while the phone isn't found (its Bluetooth off / out of range).
+        // Log only the start of a search, then once every 10 min (Dec 18: these lines were half the log).
+        if searchStarted == nil {
+            searchStarted = Date()
+            lastSearchLog = Date()
+            Diag.log("BLE: looking for the phone")
+        } else if let l = lastSearchLog, Date().timeIntervalSince(l) >= 600, let s = searchStarted {
+            lastSearchLog = Date()
+            Diag.log("BLE: still looking for the phone (\(Int(Date().timeIntervalSince(s) / 60)) min)")
+        }
     }
+
+    /// When the current search for the phone began (nil = not searching), for quieter logs.
+    private var searchStarted: Date?
+    private var lastSearchLog: Date?
 
     // MARK: Sending
 
@@ -143,6 +156,7 @@ final class BleLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
                 let me = BleLink.shared
                 me.reset()
                 me.phone = nil
+                me.searchStarted = nil   // after wake-up, log the new search once
             }
         }
     }
@@ -153,6 +167,7 @@ final class BleLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             let me = BleLink.shared
             guard me.phone == nil || me.phone?.state == .disconnected else { return }
             Diag.log("BLE: found phone (signal \(RSSI))")
+            me.searchStarted = nil
             me.central.stopScan()
             me.phone = peripheral
             peripheral.delegate = me

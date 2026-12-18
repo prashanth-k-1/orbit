@@ -235,9 +235,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ActionTile(R.drawable.ic_laptop, "Mac remote", enabled, Modifier.weight(1f)) {
-                            startActivity(Intent(this@MainActivity, MacRemoteActivity::class.java))
-                        }
+                        // Mac remote removed Dec 18 (owner: not needed).
                         ActionTile(R.drawable.ic_net, "Signal finder", true, Modifier.weight(1f)) {
                             startActivity(Intent(this@MainActivity, SignalFinderActivity::class.java))
                         }

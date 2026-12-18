@@ -406,7 +406,7 @@ Island.shared.notify(app: m["app"] as? String ?? "Phone", title: m["title"] as? 
             case "diag":
                 Diag.log("[phone] " + (m["m"] as? String ?? ""))
             case "remote":
-                MacRemote.handle(m)
+                break   // Mac remote removed Dec 18 (older phone apps may still send it)
             case "sms_threads", "sms_list", "sms_new", "sms_sent", "sms_deleted", "calls_list", "contacts", "call_state", "call_photo", "call_error", "call_audio":
                 Comms.shared.handle(m)
             case "location":

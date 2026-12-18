@@ -359,6 +359,12 @@ object OrbitLink {
         return s
     }
 
+    /** Bluetooth handshakes that failed in a row. While the Mac sleeps something on its side keeps
+     *  reopening the pipe every 15 s without answering (Dec 18: ~90 log lines a night), so after
+     *  two failures the repeats are logged only every 20th time. */
+    val btFails = java.util.concurrent.atomic.AtomicInteger()
+    fun btQuiet(): Boolean { val n = btFails.get(); return n >= 2 && n % 20 != 19 }
+
     /** Run the Orbit session over the Bluetooth LE (GATT) byte pipe. */
     fun attachStreams(input: java.io.InputStream, output: java.io.OutputStream, closer: java.io.Closeable) {
         if (!::app.isInitialized) { runCatching { closer.close() }; return }
@@ -369,15 +375,19 @@ object OrbitLink {
             // disconnect for many minutes (seen Nov 25: a pipe waited 13 min). Give up after 12 s.
             val watchdog = scope.launch {
                 kotlinx.coroutines.delay(12_000)
-                diag("Bluetooth link handshake: no answer from the Mac in 12 s, closing the pipe")
+                if (!btQuiet()) diag("Bluetooth link handshake: no answer from the Mac in 12 s, closing the pipe")
                 runCatching { closer.close() }
             }
             val s = runCatching {
                 handshake(input, output, closer, null, true, target, false)
             }.also { watchdog.cancel() }.getOrElse {
-                diag("Bluetooth link handshake failed: $it (${(closer as? GattPipe)?.stats ?: ""})")
+                val n = btFails.incrementAndGet()
+                if (n <= 2 || n % 20 == 0)
+                    diag("Bluetooth link handshake failed${if (n > 1) " ($n in a row)" else ""}: $it (${(closer as? GattPipe)?.stats ?: ""})")
                 runCatching { closer.close() }; return@launch
             }
+            val failed = btFails.getAndSet(0)
+            if (failed > 2) diag("Bluetooth link handshake worked after $failed failed tries")
             runSession(s)
         }
     }

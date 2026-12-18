@@ -10,17 +10,30 @@ phone and Mac talk to each other, over your Wi-Fi / the phone's hotspot or Bluet
 - **Menu** (click the pill): notifications with reply, send files, clipboard history, ring / lock / find the
   phone, calls (answer, decline, dial), phone photos, received files, and the switches a normal app may change:
   **Location, Focus, Ring/Vibrate**.
-- **Clipboard both ways**, **links both ways**, **phone media controls**, **phone as a trackpad/keyboard for the Mac**.
+- **Clipboard both ways** (phone screenshots too), **links both ways**, **phone media controls**, **Find my phone** with a map.
 - **Privacy:** Touch ID before Calls and Photos, Private mode, quiet hours. The Mac can never unlock or show the phone.
 - **Banking apps:** many refuse to open while an accessibility service is on. Orbit steps aside by itself
   when one opens and comes back afterwards ("Payment mode").
 - No Developer options needed and no screen tapping: only what a normal app is allowed to do.
 
 ## Install
-Download the latest package (Mac app + phone app + setup guide) from **Releases**, or build it yourself.
-The setup steps are in [docs/How to set up Orbit.txt](docs/How%20to%20set%20up%20Orbit.txt).
+Needs macOS 13+ (Apple chip or Intel) and Android 10+, on the same Wi-Fi (or the Mac on the phone's hotspot).
 
-Needs macOS 13+ (Apple chip or Intel) and Android 10+.
+1. **Download** `Orbit-<version>.zip` from [**Releases**](https://github.com/prashanth-k-1/orbit/releases/latest) and unzip it.
+   Inside: `Orbit-Mac.zip`, `Orbit-Android-<version>.apk` and `How to set up Orbit.txt`.
+2. **Mac:** unzip `Orbit-Mac.zip`, drag **Orbit.app** into Applications and open it.
+   macOS blocks apps from outside the App Store the first time: System Settings › Privacy & Security ›
+   **Open Anyway**. Allow Bluetooth, Local Network and Notifications. A black pill appears at the top of the screen.
+3. **Phone:** copy the `.apk` to the phone and open it (allow "Install unknown apps"; if Play Protect warns,
+   More details › Install anyway). Then Settings › Apps › Orbit › ⋮ › **Allow restricted settings**.
+4. **Pair:** Mac — click the pill › **Pair a phone**. Phone — Orbit › **Pair with your Mac** › scan the QR code.
+5. **Finish setup:** in the phone app, tap each row under "Finish setup" and allow it. On Xiaomi, Samsung,
+   Vivo, Oppo or Realme also set Orbit's battery use to **Unrestricted**.
+6. *Optional:* System Settings › Privacy & Security › Accessibility › **Orbit Window Helper**
+   (auto-fills one-time codes on the Mac).
+
+Banking apps, updates and the one-time computer step for automatic Payment mode are explained in
+[docs/How to set up Orbit.txt](docs/How%20to%20set%20up%20Orbit.txt).
 
 ## Build
 | Path | What |

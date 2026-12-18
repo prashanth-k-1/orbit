@@ -25,7 +25,7 @@ import org.json.JSONObject
 @SuppressLint("MissingPermission")
 object PhoneComms {
     val PERMISSIONS = arrayOf(
-        Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.SEND_SMS,
+        Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS,
         Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG,
         Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.CALL_PHONE,
         Manifest.permission.READ_CONTACTS,
@@ -244,21 +244,9 @@ object PhoneComms {
 
 }
 
-/** New SMS → Mac (with reply and one-time-code copy). */
-class SmsReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
-        val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
-        val from = parts.firstOrNull()?.originatingAddress ?: return
-        val body = parts.joinToString("") { it.messageBody ?: "" }
-        OrbitLink.send(JSONObject()
-            .put("t", "sms_new")
-            .put("address", from)
-            .put("name", PhoneComms.nameFor(ctx, from))
-            .put("body", body)
-            .put("date", System.currentTimeMillis()))
-    }
-}
+// No SmsReceiver since 9.24 (Dec 18): the RECEIVE_SMS permission alone made ColorOS call Orbit a
+// "High-risk virus" (tested with scan APKs). New texts reach the Mac through NotifListener instead,
+// which reads the real text from Messages (READ_SMS) when the SMS notification appears.
 
 /** Ringing / talking / hung up → Mac. */
 class CallReceiver : BroadcastReceiver() {

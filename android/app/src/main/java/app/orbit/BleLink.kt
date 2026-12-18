@@ -142,6 +142,7 @@ object BleLink {
             override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
                 OrbitLink.diag("BLE: Mac ${if (newState == 2) "connected" else "disconnected"}")
                 mtu = 23   // each connection starts at the default size until the Mac asks for more
+                OrbitLink.btFails.set(0)   // new connection: log its first failures again
                 if (newState != 2) { pipe?.close("Mac disconnected"); pipe = null }
                 if (newState == 2 && refreshPending) {
                     refreshPending = false
@@ -170,7 +171,9 @@ object BleLink {
                         // The Mac opened the data pipe: start an Orbit session over it.
                         val p = GattPipe(server, device, txChar ?: return, piece(mtu))
                         pipe = p
-                        OrbitLink.diag("BLE: data pipe opened by the Mac (pieces of ${piece(mtu)} bytes)")
+                        // Device address: to find out what reopens the pipe every 15 s while the Mac sleeps.
+                        if (!OrbitLink.btQuiet())
+                            OrbitLink.diag("BLE: data pipe opened by ${device.address} (pieces of ${piece(mtu)} bytes)")
                         OrbitLink.attachStreams(p.input, p.output, p)
                     }
                 }
@@ -325,7 +328,7 @@ class GattPipe(
 
     fun close(reason: String) {
         if (closed) return
-        OrbitLink.diag("BLE: data pipe closed: $reason ($stats)")
+        if (!OrbitLink.btQuiet()) OrbitLink.diag("BLE: data pipe closed: $reason ($stats)")
         closed = true
         sender.interrupt()
         incoming.put(EOF)

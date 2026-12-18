@@ -441,29 +441,6 @@ final class Headphones {
 }
 
 
-// MARK: - Phone as Mac remote
-
-/// The phone's "Mac remote" screen sends moves, clicks, keys and media buttons; the Window Helper does them.
-@MainActor
-enum MacRemote {
-    private static var lastLog = Date.distantPast
-    static func handle(_ m: [String: Any]) {
-        guard !PrivateMode.shared.on else { return }
-        let k = m["k"] as? String ?? ""
-        if Date().timeIntervalSince(lastLog) > 120 { lastLog = Date(); Diag.log("mac remote: in use from the phone (\(k))") }
-        var args = m
-        args.removeValue(forKey: "t"); args.removeValue(forKey: "k")
-        switch k {
-        case "move", "click", "scroll", "key", "type", "media": InputHelper.shared.send(k, args)
-        case "lock":
-            // Same as Ctrl-Cmd-Q.
-            InputHelper.shared.send("key", ["key": "q", "mods": "cmd ctrl"])
-        default: break
-        }
-    }
-}
-
-
 // MARK: - Catching drops
 
 /// The pill lives in its own always-on window-server space (NotchSpace), and macOS skips windows there when

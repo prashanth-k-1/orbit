@@ -17,7 +17,7 @@ Orbit only ever talks to YOUR phone and YOUR Mac. Nothing goes through the inter
 3. Allow what it asks for: Bluetooth, Local Network, Notifications.
 4. A black pill appears at the top centre of the screen (around the camera notch if your Mac has one).
    That's Orbit. Click it → the menu. Right-click it → more options.
-5. Optional (auto-filling one-time codes, phone-as-trackpad remote):
+5. Optional (auto-filling one-time codes, keeping windows below the notch):
    System Settings › Privacy & Security › Accessibility › turn on "Orbit Window Helper".
 
 
@@ -63,9 +63,8 @@ WHAT YOU GET
 ------------
 Phone notifications, texts and one-time codes on the Mac · answer/decline/make calls from the Mac ·
 send files both ways (drag onto the pill) · shared clipboard · browse and copy phone photos ·
-Find my phone, ring it, lock it · control the phone's music from the Mac · phone as a trackpad /
-keyboard for the Mac · send links to the other device · Focus / ring-vibrate / location switches ·
-Halo app switcher (⌥Space on the Mac).
+Find my phone, ring it, lock it · control the phone's music from the Mac · send links to the other
+device · Focus / ring-vibrate / location switches.
 
 Privacy: Calls and Photos ask for Touch ID on the Mac. Private mode (⌥P) shows only codes and calls.
 The Mac can never unlock or show the phone's screen.

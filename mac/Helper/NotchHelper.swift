@@ -5,16 +5,19 @@ import ApplicationServices
 // A separate tiny app ON PURPOSE: macOS ties the Accessibility permission to the exact build, and Orbit
 // itself is rebuilt often. This helper is only rebuilt when this file changes, so the permission, given
 // once, stays. Orbit starts it at launch and it quits with Orbit.
-// It also does Orbit's typing/clicking (Nov 17): code auto-fill and "phone as Mac remote". Orbit asks over a
-// distributed notification carrying a secret token from a 0600 file only this user can read, so other apps
-// can't make it type or click.
+// It also types one-time codes into the focused text box (code auto-fill). Orbit asks over a distributed
+// notification carrying a secret token from a 0600 file only this user can read, so other apps can't make it type.
+// Dec 18: Mac remote's mouse/click/key/media input removed, and while "Keep windows below the notch" is off the
+// helper no longer watches other apps at all (macOS showed "accessed Google Chrome and 4 more").
 
 let orbitID = "app.orbit.mac" as CFString
 
 func log(_ text: String) {
     let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
     let line = "\(f.string(from: Date())) notch helper: \(text)\n"
-    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop/orbit/logs/orbit.log")
+    let home = FileManager.default.homeDirectoryForCurrentUser
+    var url = home.appendingPathComponent("Developer/orbit/logs/orbit.log")
+    if !FileManager.default.fileExists(atPath: url.path) { url = home.appendingPathComponent("Library/Application Support/Orbit/logs/orbit.log") }
     if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
 }
 
@@ -54,7 +57,8 @@ final class Helper: NSObject, NSApplicationDelegate {
         let now = AXIsProcessTrusted()
         if now && !trusted { log("Accessibility allowed, keeping windows below the notch") }
         trusted = now
-        if trusted && watchingPid == 0 { attachFront() }
+        if trusted && enabled && watchingPid == 0 { attachFront() }
+        if !enabled && watchingPid != 0 { detach(); log("keep below notch is off: not watching other apps") }
     }
 
     func detach() {
@@ -63,7 +67,7 @@ final class Helper: NSObject, NSApplicationDelegate {
     }
 
     func attachFront() {
-        guard AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication else { return }
+        guard enabled, AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication else { return }
         let pid = app.processIdentifier
         if pid == watchingPid { soon(); return }
         detach()
@@ -170,16 +174,9 @@ final class Input {
     func handle(_ info: [AnyHashable: Any]?) {
         guard let info, validToken(info["token"] as? String) else { log("input: refused a request without Orbit's key"); return }
         guard AXIsProcessTrusted() else { reply("needs Accessibility"); return }
-        let num = { (k: String) -> Double in (info[k] as? NSNumber)?.doubleValue ?? Double(info[k] as? String ?? "") ?? 0 }
         switch info["op"] as? String ?? "" {
         case "fillcode": fillCode(info["text"] as? String ?? "")
-        case "type": type(info["text"] as? String ?? "")
-        case "move": move(dx: num("dx"), dy: num("dy"))
-        case "click": click(right: (info["button"] as? String) == "right", count: max(1, Int(num("count"))))
-        case "scroll": scroll(dx: num("dx"), dy: num("dy"))
-        case "key": key(info["key"] as? String ?? "", mods: info["mods"] as? String ?? "")
-        case "media": media(info["action"] as? String ?? "")
-        default: break
+        default: log("input: ignored \(info["op"] as? String ?? "?") (only code auto-fill is allowed)")
         }
     }
 
@@ -219,73 +216,6 @@ final class Input {
         }
     }
 
-    private var cursor: CGPoint { CGEvent(source: nil)?.location ?? .zero }
-
-    private func move(dx: Double, dy: Double) {
-        var p = cursor
-        p.x += dx; p.y += dy
-        // Keep it on a screen (global coordinates, top-left origin).
-        let frames = NSScreen.screens.map { s -> CGRect in
-            let h = NSScreen.screens.first?.frame.height ?? 0
-            return CGRect(x: s.frame.minX, y: h - s.frame.maxY, width: s.frame.width, height: s.frame.height)
-        }
-        if !frames.contains(where: { $0.contains(p) }), let f = frames.min(by: { dist($0, p) < dist($1, p) }) {
-            p.x = min(max(p.x, f.minX), f.maxX - 1); p.y = min(max(p.y, f.minY), f.maxY - 1)
-        }
-        CGEvent(mouseEventSource: src, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
-    }
-
-    private func dist(_ r: CGRect, _ p: CGPoint) -> CGFloat {
-        let x = min(max(p.x, r.minX), r.maxX), y = min(max(p.y, r.minY), r.maxY)
-        return hypot(p.x - x, p.y - y)
-    }
-
-    private func click(right: Bool, count: Int) {
-        let p = cursor
-        let (down, up, btn): (CGEventType, CGEventType, CGMouseButton) = right ? (.rightMouseDown, .rightMouseUp, .right) : (.leftMouseDown, .leftMouseUp, .left)
-        for i in 1...min(count, 3) {
-            for t in [down, up] {
-                let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: btn)
-                e?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-                e?.post(tap: .cghidEventTap)
-            }
-        }
-    }
-
-    private func scroll(dx: Double, dy: Double) {
-        CGEvent(scrollWheelEvent2Source: src, units: .pixel, wheelCount: 2, wheel1: Int32(dy), wheel2: Int32(dx), wheel3: 0)?
-            .post(tap: .cghidEventTap)
-    }
-
-    private func key(_ name: String, mods: String) {
-        let codes: [String: CGKeyCode] = ["left": 123, "right": 124, "down": 125, "up": 126, "return": 36, "delete": 51,
-                                          "escape": 53, "space": 49, "tab": 48, "f": 3, "w": 13, "q": 12,
-                                          "=": 24, "-": 27, "[": 33, "]": 30, "f3": 99, "f11": 103]
-        guard let code = codes[name] else { return }
-        var flags = CGEventFlags()
-        if mods.contains("cmd") { flags.insert(.maskCommand) }
-        if mods.contains("shift") { flags.insert(.maskShift) }
-        if mods.contains("ctrl") { flags.insert(.maskControl) }
-        if mods.contains("alt") { flags.insert(.maskAlternate) }
-        for down in [true, false] {
-            let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down)
-            e?.flags = flags
-            e?.post(tap: .cghidEventTap)
-        }
-    }
-
-    /// Media / volume keys, like the keyboard's own F7–F12.
-    private func media(_ action: String) {
-        let keys: [String: Int32] = ["playpause": 16, "next": 17, "prev": 18, "volup": 0, "voldown": 1, "mute": 7]
-        guard let k = keys[action] else { return }
-        for down in [true, false] {
-            let flags = NSEvent.ModifierFlags(rawValue: down ? 0xa00 : 0xb00)
-            let data1 = Int((k << 16) | ((down ? 0xa : 0xb) << 8))
-            NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: flags, timestamp: 0,
-                               windowNumber: 0, context: nil, subtype: 8, data1: data1, data2: -1)?
-                .cgEvent?.post(tap: .cghidEventTap)
-        }
-    }
 }
 
 let app = NSApplication.shared
